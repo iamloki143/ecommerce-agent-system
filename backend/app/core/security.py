@@ -5,6 +5,8 @@ from datetime import datetime, timedelta, timezone
 import jwt
 from dotenv import load_dotenv
 from pwdlib import PasswordHash
+import secrets
+import hashlib
 
 load_dotenv()
 
@@ -77,3 +79,18 @@ def decode_access_token(token: str) -> dict:
     )
 
     return payload
+
+def generate_refresh_token() -> str:
+    """
+    Generate a cryptographically secure refresh token.
+    """
+    return secrets.token_urlsafe(48)
+
+
+def hash_refresh_token(token: str) -> str:
+    """
+    Convert a refresh token into a SHA-256 hash.
+    """
+    return hashlib.sha256(
+        token.encode("utf-8")
+    ).hexdigest()

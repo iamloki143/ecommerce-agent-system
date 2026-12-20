@@ -13,3 +13,4 @@ from backend.app.models.conversation import Conversation
 from backend.app.models.conversation_message import ConversationMessage
 from backend.app.models.agent_log import AgentLog
 from backend.app.models.approval_request import ApprovalRequest
+from backend.app.models.refresh_token import RefreshToken

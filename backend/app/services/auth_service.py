@@ -4,7 +4,10 @@ from sqlalchemy.orm import Session
 
 from backend.app.models.user import User
 from backend.app.schemas.auth import UserRegister
-from backend.app.core.security import hash_password
+from backend.app.core.security import (
+    hash_password,
+    verify_password
+)
 
 
 def register_user(
@@ -51,3 +54,33 @@ def register_user(
     db.refresh(new_user)
 
     return new_user
+
+def authenticate_user(
+    db: Session,
+    email: str,
+    password: str
+) -> User | None:
+
+    # 1. Find the customer using email
+    user = db.scalar(
+        select(User).where(
+            User.email == email
+        )
+    )
+
+    # 2. Check whether the user exists
+    if user is None:
+        return None
+
+    # 3. Verify the entered password
+    if not verify_password(
+        password,
+        user.hashed_password
+    ):
+        return None
+
+    # 4. Check whether account is active
+    if not user.is_active:
+        return None
+
+    return user
