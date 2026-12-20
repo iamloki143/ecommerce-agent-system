@@ -11,7 +11,7 @@ from backend.app.schemas.auth import (
      )
 from backend.app.services.auth_service import (register_user, authenticate_user)
 from backend.app.core.security import create_access_token
-
+from backend.app.services.token_service import (create_refresh_token, rotate_refresh_token)
 
 router = APIRouter(
     prefix="/auth",
@@ -40,6 +40,7 @@ def register(
 
 
 
+
 @router.post(
     "/login",
     response_model=TokenResponse,
@@ -49,14 +50,13 @@ def login(
     user_data: UserLogin,
     db: Session = Depends(get_db)
 ):
-    # 1. Authenticate the customer
+    # 1. Authenticate customer
     user = authenticate_user(
         db,
         user_data.email,
         user_data.password
     )
 
-    # 2. Reject invalid credentials
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -64,7 +64,7 @@ def login(
             headers={"WWW-Authenticate": "Bearer"}
         )
 
-    # 3. Generate JWT token
+    # 2. Generate access token
     access_token = create_access_token(
         data={
             "sub": str(user.id),
@@ -72,8 +72,54 @@ def login(
         }
     )
 
-    # 4. Return the token
+    # 3. Generate and store refresh token
+    refresh_token = create_refresh_token(db, user)
+
+    # 4. Return both tokens
     return {
         "access_token": access_token,
+        "refresh_token": refresh_token,
+        "token_type": "bearer"
+    }
+
+
+
+@router.post(
+    "/refresh",
+    response_model=TokenResponse,
+    status_code=status.HTTP_200_OK
+)
+def refresh_access_token(
+    refresh_token: str,
+    db: Session = Depends(get_db)
+):
+
+    # 1. Validate and rotate refresh token
+    result = rotate_refresh_token(
+        db,
+        refresh_token
+    )
+
+    # 2. Reject invalid, expired or reused token
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired refresh token"
+        )
+
+    user, new_refresh_token = result
+
+    # 3. Generate new access token
+    new_access_token = create_access_token(
+        data={
+            "sub": str(user.id),
+            "role": user.role
+        }
+    )
+
+    # 4. Return both new tokens
+    return {
+        "access_token": new_access_token,
+        "refresh_token": new_refresh_token,
         "token_type": "bearer"
     }

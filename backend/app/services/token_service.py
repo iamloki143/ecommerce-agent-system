@@ -1,7 +1,10 @@
 
+import os
+import uuid
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import select
+from dotenv import load_dotenv
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from backend.app.models.refresh_token import RefreshToken
@@ -12,8 +15,6 @@ from backend.app.core.security import (
     hash_refresh_token
 )
 
-from dotenv import load_dotenv
-import os
 
 load_dotenv()
 
@@ -33,23 +34,25 @@ def create_refresh_token(
     # 2. Hash the token
     token_hash = hash_refresh_token(raw_token)
 
-    # 3. Calculate expiry date
+    # 3. Generate unique session family ID
+    family_id = str(uuid.uuid4())
+
+    # 4. Calculate expiry date
     expires_at = datetime.now(timezone.utc) + timedelta(
         days=REFRESH_TOKEN_EXPIRE_DAYS
     )
 
-    # 4. Create database record
+    # 5. Create database record
     refresh_token_record = RefreshToken(
         user_id=user.id,
         token_hash=token_hash,
+        family_id=family_id,
         expires_at=expires_at
     )
 
-    # 5. Save record
     db.add(refresh_token_record)
     db.commit()
 
-    # Return original token to the customer
     return raw_token
 
 
@@ -58,10 +61,8 @@ def validate_refresh_token(
     raw_token: str
 ) -> User | None:
 
-    # 1. Hash the incoming token
     token_hash = hash_refresh_token(raw_token)
 
-    # 2. Find matching active token
     token_record = db.scalar(
         select(RefreshToken).where(
             RefreshToken.token_hash == token_hash,
@@ -70,11 +71,9 @@ def validate_refresh_token(
         )
     )
 
-    # 3. Reject invalid token
     if token_record is None:
         return None
 
-    # 4. Retrieve associated user
     user = db.get(User, token_record.user_id)
 
     if user is None or not user.is_active:
@@ -88,10 +87,8 @@ def revoke_refresh_token(
     raw_token: str
 ) -> bool:
 
-    # 1. Hash incoming token
     token_hash = hash_refresh_token(raw_token)
 
-    # 2. Find token record
     token_record = db.scalar(
         select(RefreshToken).where(
             RefreshToken.token_hash == token_hash,
@@ -102,9 +99,79 @@ def revoke_refresh_token(
     if token_record is None:
         return False
 
-    # 3. Revoke token
     token_record.revoked_at = datetime.now(timezone.utc)
 
     db.commit()
 
     return True
+
+
+def rotate_refresh_token(
+    db: Session,
+    raw_token: str
+) -> tuple[User, str] | None:
+
+    token_hash = hash_refresh_token(raw_token)
+
+    # 1. Find the token and lock its database row
+    token_record = db.scalar(
+        select(RefreshToken)
+        .where(RefreshToken.token_hash == token_hash)
+        .with_for_update()
+    )
+
+    if token_record is None:
+        return None
+
+    # 2. Detect reuse of a revoked token
+    if token_record.revoked_at is not None:
+
+        # Revoke every active token in this family
+        if token_record.family_id is not None:
+            db.execute(
+                update(RefreshToken)
+                .where(
+                    RefreshToken.family_id == token_record.family_id,
+                    RefreshToken.revoked_at.is_(None)
+                )
+                .values(
+                    revoked_at=datetime.now(timezone.utc)
+                )
+            )
+
+        db.commit()
+        return None
+
+    # 3. Check expiry
+    if token_record.expires_at <= datetime.now(timezone.utc):
+        db.commit()
+        return None
+
+    # 4. Find associated user
+    user = db.get(User, token_record.user_id)
+
+    if user is None or not user.is_active:
+        db.commit()
+        return None
+
+    # 5. Revoke old token
+    token_record.revoked_at = datetime.now(timezone.utc)
+
+    # 6. Generate replacement token
+    new_raw_token = generate_refresh_token()
+
+    new_token_record = RefreshToken(
+        user_id=user.id,
+        token_hash=hash_refresh_token(new_raw_token),
+        family_id=token_record.family_id,
+        expires_at=datetime.now(timezone.utc) + timedelta(
+            days=REFRESH_TOKEN_EXPIRE_DAYS
+        )
+    )
+
+    db.add(new_token_record)
+
+    # 7. Save both changes atomically
+    db.commit()
+
+    return user, new_raw_token

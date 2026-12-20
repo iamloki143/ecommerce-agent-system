@@ -11,6 +11,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.app.db.session import Base
+from sqlalchemy import Uuid
 
 
 class RefreshToken(Base):
@@ -48,4 +49,10 @@ class RefreshToken(Base):
         DateTime(timezone=True),
         server_default=func.now(),
         nullable=False
+    )
+
+    family_id: Mapped[str | None] = mapped_column(
+        String(36),
+        nullable=True,
+        index=True
     )
