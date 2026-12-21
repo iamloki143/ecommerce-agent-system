@@ -1,8 +1,9 @@
-
+# Initial setup for FastAPI application
 from fastapi import FastAPI
-
+#JWT Authentication and Authorization routes
 from backend.app.api.auth import router as auth_router
-
+#Category routes
+from backend.app.api.categories import router as categories_router
 
 app = FastAPI(
     title="TechStore API",
@@ -13,6 +14,9 @@ app = FastAPI(
 
 # Register authentication routes
 app.include_router(auth_router)
+
+# Register categories routes
+app.include_router(categories_router)
 
 
 @app.get("/")
