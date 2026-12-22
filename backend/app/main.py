@@ -6,6 +6,8 @@ from backend.app.api.auth import router as auth_router
 from backend.app.api.categories import router as categories_router
 # Product routes
 from backend.app.api.products import router as products_router
+# Inventory routes
+from backend.app.api.inventory import router as inventory_router
 
 app = FastAPI(
     title="TechStore API",
@@ -22,6 +24,9 @@ app.include_router(categories_router)
 
 # Register products routes
 app.include_router(products_router)
+
+# Register inventory routes
+app.include_router(inventory_router)
 
 @app.get("/")
 def root():
