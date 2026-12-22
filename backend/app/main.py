@@ -14,7 +14,8 @@ from backend.app.api import cart
 from backend.app.api import orders
 #Payment routes
 from backend.app.api import payments
-
+#Shipment routes
+from backend.app.api import shipments
 
 app = FastAPI(
     title="TechStore API",
@@ -43,6 +44,9 @@ app.include_router(orders.router)
 
 # Register payments routes
 app.include_router(payments.router)
+
+# Register shipments routes
+app.include_router(shipments.router)
 
 @app.get("/")
 def root():
