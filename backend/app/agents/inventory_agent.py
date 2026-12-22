@@ -1,6 +1,8 @@
 
 from agents import Agent
 
+from backend.app.agents.model_config import model
+
 from backend.app.tools.inventory_tools import get_product_inventory
 
 
@@ -13,10 +15,10 @@ inventory_agent = Agent(
     Your responsibility is to provide accurate product availability
     and stock information.
 
-    You have access to this tool:
+    Available tool:
 
-    1. get_product_inventory:
-       Retrieves product and inventory information using its SKU.
+    get_product_inventory:
+    Retrieves product and inventory information using its SKU.
 
     Rules:
 
@@ -28,12 +30,12 @@ inventory_agent = Agent(
     - If the product is inactive, do not describe it as available.
     - If stock is insufficient, explain the shortage.
     - Do not modify inventory or reserve stock.
-    - Do not invent alternative products.
-    - Only suggest alternatives when their availability has
-      been verified.
+    - Never invent alternative products.
 
     Give clear and concise responses.
     """,
+
+    model=model,
 
     tools=[
         get_product_inventory,
