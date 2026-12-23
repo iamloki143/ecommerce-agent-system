@@ -5,6 +5,7 @@ from backend.app.agents.order_agent import order_agent
 from backend.app.agents.inventory_agent import inventory_agent
 from backend.app.agents.payment_agent import payment_agent
 from backend.app.agents.delivery_agent import delivery_agent
+from backend.app.agents.policy_agent import policy_agent
 
 
 # Registry connects agent names to actual Agent objects.
@@ -13,6 +14,7 @@ AGENT_REGISTRY = {
     "inventory_agent": inventory_agent,
     "payment_agent": payment_agent,
     "delivery_agent": delivery_agent,
+    "policy_agent": policy_agent,
 }
 
 
