@@ -1,36 +1,76 @@
-# Initial setup for FastAPI application
+
 from fastapi import FastAPI
-#JWT Authentication and Authorization routes
+
+
+# Authentication routes
 from backend.app.api.auth import router as auth_router
-#Category routes
+
+# Category routes
 from backend.app.api.categories import router as categories_router
+
 # Product routes
 from backend.app.api.products import router as products_router
+
 # Inventory routes
 from backend.app.api.inventory import router as inventory_router
-#Cart routes
+
+# Cart routes
 from backend.app.api import cart
-#Checkout and Order routes
+
+# Order routes
 from backend.app.api import orders
-#Payment routes
+
+# Payment routes
 from backend.app.api import payments
-#Shipment routes
+
+# Shipment routes
 from backend.app.api import shipments
+
+# Conversation and AI Agent routes
+from backend.app.api.conversations import router as conversations_router
+
+# Agent Logs routes
+from backend.app.api.agent_logs import router as agent_logs_router
+
+from contextlib import asynccontextmanager
+
+from backend.app.rag.document_watcher import start_document_watcher
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    # STARTUP: Start monitoring the knowledge base
+    watcher = start_document_watcher()
+
+    app.state.knowledge_base_watcher = watcher
+
+    print("TechStore RAG document watcher is running.")
+
+    try:
+        yield
+
+    finally:
+        # SHUTDOWN: Stop monitoring the knowledge base
+        watcher.stop()
+
+        print("TechStore RAG document watcher has stopped.")
+
 
 app = FastAPI(
     title="TechStore API",
     description="Autonomous E-Commerce Order Management System",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
 
 # Register authentication routes
 app.include_router(auth_router)
 
-# Register categories routes
+# Register category routes
 app.include_router(categories_router)
 
-# Register products routes
+# Register product routes
 app.include_router(products_router)
 
 # Register inventory routes
@@ -39,14 +79,21 @@ app.include_router(inventory_router)
 # Register cart routes
 app.include_router(cart.router)
 
-# Register orders routes
+# Register order routes
 app.include_router(orders.router)
 
-# Register payments routes
+# Register payment routes
 app.include_router(payments.router)
 
-# Register shipments routes
+# Register shipment routes
 app.include_router(shipments.router)
+
+# Register conversation routes
+app.include_router(conversations_router)
+
+# Register agent logs routes
+app.include_router(agent_logs_router)
+
 
 @app.get("/")
 def root():

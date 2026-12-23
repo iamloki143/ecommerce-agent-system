@@ -1,0 +1,10 @@
+export type User={id:number;username:string;email:string;phone_number:string;role:'customer'|'support'|'admin';is_active:boolean};
+export type Product={id:number;name:string;description:string|null;sku:string;price:string;brand:string|null;category_id:number;image_url:string|null;is_active:boolean;created_at:string};
+export type Category={id:number;name:string;description:string|null;is_active:boolean;created_at:string};
+export type CartItem={id:number;product_id:number;product_name:string;sku:string;unit_price:string;quantity:number;line_total:string};
+export type Cart={id:number;status:string;items:CartItem[];subtotal:string};
+export type Order={id:number;order_number:string;user_id:number;status:string;total_amount:string;created_at:string;updated_at:string;items:{id:number;product_id:number;product_name:string;sku:string;quantity:number;unit_price:string;line_total:string}[]};
+export type Payment={id:number;order_id:number;transaction_reference:string|null;amount:string;payment_method:string;status:string;created_at:string};
+export type Shipment={id:number;order_id:number;tracking_number:string|null;carrier:string|null;status:string;shipping_address:string;estimated_delivery:string|null;shipped_at:string|null;delivered_at:string|null;created_at:string};
+export type Conversation={id:number;user_id:number;subject:string|null;status:string;created_at:string;updated_at:string};
+export type Message={id:number;conversation_id:number;sender_type:string;sender_name:string|null;content:string;created_at:string};

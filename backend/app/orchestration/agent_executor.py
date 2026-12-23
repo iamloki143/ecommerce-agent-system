@@ -1,11 +1,14 @@
 
 from agents import Runner
+from sqlalchemy.orm import Session
 
 from backend.app.agents.order_agent import order_agent
 from backend.app.agents.inventory_agent import inventory_agent
 from backend.app.agents.payment_agent import payment_agent
 from backend.app.agents.delivery_agent import delivery_agent
 from backend.app.agents.policy_agent import policy_agent
+
+from backend.app.services.agent_log_service import create_agent_log
 
 
 # Registry connects agent names to actual Agent objects.
@@ -18,11 +21,17 @@ AGENT_REGISTRY = {
 }
 
 
-async def execute_agents(selected_agents, message, context):
+async def execute_agents(
+    selected_agents,
+    message,
+    context,
+    db: Session | None = None,
+    conversation_id: int | None = None
+):
     """
     Executes selected specialist agents sequentially.
 
-    Returns the execution results of all selected agents.
+    Saves each agent's execution result in PostgreSQL.
     """
 
     results = []
@@ -32,12 +41,32 @@ async def execute_agents(selected_agents, message, context):
         agent = AGENT_REGISTRY.get(agent_name)
 
         if agent is None:
-            results.append({
+
+            error_message = (
+                f"{agent_name} has not been implemented yet."
+            )
+
+            agent_result = {
                 "agent_name": agent_name,
                 "status": "unavailable",
                 "output": None,
-                "error": f"{agent_name} has not been implemented yet."
-            })
+                "error": error_message
+            }
+
+            results.append(agent_result)
+
+            if db is not None:
+                create_agent_log(
+                    db=db,
+                    conversation_id=conversation_id,
+                    agent_name=agent_name,
+                    action="execute_customer_request",
+                    input_data={"message": message},
+                    output_data=None,
+                    status="unavailable",
+                    error_message=error_message
+                )
+
             continue
 
         try:
@@ -48,20 +77,51 @@ async def execute_agents(selected_agents, message, context):
                 context=context
             )
 
-            results.append({
+            output = str(result.final_output)
+
+            agent_result = {
                 "agent_name": agent_name,
                 "status": "completed",
-                "output": str(result.final_output),
+                "output": output,
                 "error": None
-            })
+            }
+
+            results.append(agent_result)
+
+            if db is not None:
+                create_agent_log(
+                    db=db,
+                    conversation_id=conversation_id,
+                    agent_name=agent_name,
+                    action="execute_customer_request",
+                    input_data={"message": message},
+                    output_data={"response": output},
+                    status="completed"
+                )
 
         except Exception as error:
 
-            results.append({
+            error_message = str(error)
+
+            agent_result = {
                 "agent_name": agent_name,
                 "status": "failed",
                 "output": None,
-                "error": str(error)
-            })
+                "error": error_message
+            }
+
+            results.append(agent_result)
+
+            if db is not None:
+                create_agent_log(
+                    db=db,
+                    conversation_id=conversation_id,
+                    agent_name=agent_name,
+                    action="execute_customer_request",
+                    input_data={"message": message},
+                    output_data=None,
+                    status="failed",
+                    error_message=error_message
+                )
 
     return results
