@@ -14,3 +14,5 @@ __pycache__/
 
 # Local databases
 *.db
+# Product images and uploaded files
+uploads/

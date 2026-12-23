@@ -1,6 +1,7 @@
 
 from fastapi import FastAPI
-
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
 
 # Authentication routes
 from backend.app.api.auth import router as auth_router
@@ -62,7 +63,17 @@ app = FastAPI(
     version="1.0.0",
     lifespan=lifespan
 )
+# Serve locally stored product images
+BASE_DIR = Path(__file__).resolve().parents[2]
+UPLOADS_DIR = BASE_DIR / "uploads"
 
+UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+
+app.mount(
+    "/uploads",
+    StaticFiles(directory=UPLOADS_DIR),
+    name="uploads"
+)
 
 # Register authentication routes
 app.include_router(auth_router)

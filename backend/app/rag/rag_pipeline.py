@@ -1,5 +1,9 @@
 
+import os
+
+from dotenv import load_dotenv
 from langchain_ollama import ChatOllama
+from langchain_openai import ChatOpenAI
 
 from backend.app.rag.vector_store import get_vector_store
 from backend.app.rag.policy_validator import validate_policy
@@ -9,9 +13,41 @@ from backend.app.rag.policy_validator import validate_policy
 # 1. LLM CONFIGURATION
 # --------------------------------------------------
 
-llm = ChatOllama(
-    model="llama3.2:latest",
-    temperature=0
+load_dotenv()
+
+LLM_PROVIDER = os.getenv(
+    "LLM_PROVIDER",
+    "ollama"
+).lower().strip()
+
+if LLM_PROVIDER == "ollama":
+
+    llm = ChatOllama(
+        model=os.getenv(
+            "OLLAMA_MODEL",
+            "llama3.2:latest"
+        ),
+        temperature=0
+    )
+
+elif LLM_PROVIDER == "openai":
+
+    llm = ChatOpenAI(
+        model=os.getenv(
+            "OPENAI_MODEL",
+            "gpt-4.1-mini"
+        ),
+        temperature=0
+    )
+
+else:
+
+    raise ValueError(
+        f"Unsupported LLM_PROVIDER: {LLM_PROVIDER}"
+    )
+
+print(
+    f"TechStore RAG Provider: {LLM_PROVIDER}"
 )
 
 
